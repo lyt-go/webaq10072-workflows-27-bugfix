@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { materialKinds, publicCatalog } from '@/handover/ledger'
+import { materialKinds, publicCatalog, charCount } from '@/handover/ledger'
 import { useLedger } from '@/handover/useLedger'
+import ReceivedText from '@/components/ReceivedText.vue'
 
 const { ledger, notice, error, run } = useLedger()
 const kind = ref('全部')
@@ -18,8 +19,8 @@ async function exportCatalog() {
     <label>材料类别 <select v-model="kind"><option>全部</option><option v-for="name in materialKinds" :key="name">{{ name }}</option></select></label>
     <article v-for="(item, index) in available" :key="index" class="handover-card">
       <h3>{{ item.title }} · 第 {{ item.version }} 版</h3>
-      <p>{{ item.kind }}</p>
-      <div class="handover-body">{{ item.body }}</div>
+      <p>{{ item.kind }} · {{ charCount(item.body) }} 字符</p>
+      <ReceivedText :text="item.body" :testid="`published-body-${index}`" aria-label="已发布正文" />
     </article>
     <p v-if="!available.length">暂无已核发材料</p>
     <p v-if="notice" role="status">{{ notice }}</p><p v-if="error" role="alert" class="error-text">{{ error }}</p>

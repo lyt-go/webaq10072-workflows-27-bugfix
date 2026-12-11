@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { publicCatalog, recordReceiptCheck, type ReceiptCheck } from '@/handover/ledger'
+import { publicCatalog, recordReceiptCheck, charCount, type ReceiptCheck } from '@/handover/ledger'
 import { useLedger } from '@/handover/useLedger'
 import type { ReceiptDocument } from '@/handover/fileReceipt'
+import ReceivedText from '@/components/ReceivedText.vue'
 
 const { ledger, notice, error, run } = useLedger()
 const receipt = ref<ReceiptDocument>()
@@ -41,11 +42,15 @@ function complete(result: ReceiptCheck['result']) {
     <header class="page-head"><div><h2>回执复核</h2><p class="page-desc">打开已领取的本地回执，与仍在发布目录里的材料交叉核对。</p></div></header>
     <label>打开内部回执 <input type="file" accept="application/json,.json" @change="openFile" /></label>
     <section v-if="receipt" class="handover-card" aria-label="回执正文">
-      <h3>{{ receipt.materialTitle }} · 第 {{ receipt.revision }} 版</h3>
-      <p class="handover-body">{{ receipt.body }}</p>
+      <h3>{{ receipt.materialTitle }} · 第 {{ receipt.revision }} 版<span v-if="receipt.rack"> · {{ receipt.rack }}</span></h3>
+      <p class="receipt-meta">回执正文 {{ charCount(receipt.body) }} 字符（逐字符保留换行与末字）</p>
+      <ReceivedText :text="receipt.body" testid="receipt-review-body" aria-label="回执正文" />
       <time :datetime="receipt.receivedAt">{{ new Date(receipt.receivedAt).toLocaleString() }}</time>
       <label v-if="catalog.length">选择参照材料 <select v-model.number="selection"><option v-for="(item, index) in catalog" :key="index" :value="index">{{ item.title }} · 第 {{ item.version }} 版</option></select></label>
-      <p v-if="other" class="handover-body">{{ other.body }}</p>
+      <div v-if="other" class="catalog-compare">
+        <p class="receipt-meta">目录参照正文 {{ charCount(other.body) }} 字符</p>
+        <ReceivedText :text="other.body" compact testid="catalog-compare-body" aria-label="目录参照正文" />
+      </div>
       <p v-else>当前没有可对照的已核发材料</p>
       <label>核对说明 <input v-model="note" maxlength="300" /></label>
       <button class="btn primary" @click="complete('相符')">记为相符</button>
@@ -59,3 +64,8 @@ function complete(result: ReceiptCheck['result']) {
     <p v-if="notice" role="status">{{ notice }}</p><p v-if="error" role="alert" class="error-text">{{ error }}</p>
   </section>
 </template>
+
+<style scoped>
+.receipt-meta { margin: 0 0 .4rem; font-size: 12px; color: var(--muted, #50665e); }
+.catalog-compare { margin: .5rem 0; display: grid; gap: .3rem; }
+</style>
